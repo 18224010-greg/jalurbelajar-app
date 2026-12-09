@@ -19,6 +19,9 @@
       },
       "package": "com.pawmtstjaya.jalurbelajar"
     },
+    "experiments": {
+      "baseUrl": "/api/app"
+    },
     "web": {
       "favicon": "./assets/favicon.png"
     },
