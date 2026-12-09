@@ -4,7 +4,7 @@ import ApiService, {
   setAuthToken,
   setUnauthorizedHandler,
 } from '../src/services/ApiService';
-import { API_BASE_URL } from '../src/config';
+import { API_BASE_URL, CONSULTATION_API_URL, REQUEST_TIMEOUT_MS } from '../src/config';
 
 function mockResponse(status, body) {
   return {
@@ -107,6 +107,57 @@ describe('ApiService', () => {
       status: 502,
       message: 'Terjadi kesalahan pada server (kode 502)',
     });
+  });
+
+  test('401 integrasi tidak mengirim token belajar atau mengakhiri sesi', async () => {
+    const handler = jest.fn();
+    setAuthToken('token-belajar');
+    setUnauthorizedHandler(handler);
+    global.fetch.mockResolvedValue(mockResponse(401, { detail: 'Mitra tidak tersedia' }));
+    await expect(ApiService.getBranches()).rejects.toMatchObject({ status: 401 });
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${CONSULTATION_API_URL}/branches`);
+    expect(options.headers.Authorization).toBeUndefined();
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  test.each(['<html>Tunnel unavailable</html>', '{invalid', ''])(
+    'respons sukses yang bukan JSON ditolak: %s',
+    async (text) => {
+      global.fetch.mockResolvedValue({ ok: true, status: 200, text: async () => text });
+      await expect(ApiService.getBranches()).rejects.toMatchObject({
+        name: 'ApiError',
+        status: 200,
+        message: 'Respons server bukan JSON yang valid. Coba lagi sebentar lagi.',
+      });
+    },
+  );
+
+  test('timeout tetap aktif saat membaca body respons', async () => {
+    jest.useFakeTimers();
+    try {
+      global.fetch.mockImplementation(async (_url, { signal }) => ({
+        ok: true,
+        status: 200,
+        text: () => new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => {
+            const error = new Error('aborted');
+            error.name = 'AbortError';
+            reject(error);
+          });
+        }),
+      }));
+      const pending = ApiService.getBranches();
+      const rejection = expect(pending).rejects.toMatchObject({
+        status: 0,
+        message: 'Server tidak merespons. Coba lagi sebentar lagi.',
+      });
+      await Promise.resolve();
+      jest.advanceTimersByTime(REQUEST_TIMEOUT_MS);
+      await rejection;
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

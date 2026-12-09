@@ -1,4 +1,4 @@
-import { API_BASE_URL, REQUEST_TIMEOUT_MS } from '../config';
+import { API_BASE_URL, CONSULTATION_API_URL, REQUEST_TIMEOUT_MS } from '../config';
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -26,21 +26,24 @@ export function extractMessage(data, status) {
   return `Terjadi kesalahan pada server (kode ${status})`;
 }
 
-async function request(path, { method = 'GET', body, auth = true } = {}) {
+async function request(path, { method = 'GET', body, auth = true, baseUrl = API_BASE_URL } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (auth && authToken) headers.Authorization = `Bearer ${authToken}`;
+  const authenticated = auth && baseUrl === API_BASE_URL && Boolean(authToken);
+  if (authenticated) headers.Authorization = `Bearer ${authToken}`;
 
   let response;
+  let text;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
+    text = await response.text();
   } catch (error) {
     const message =
       error && error.name === 'AbortError'
@@ -52,18 +55,21 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   }
 
   let data = null;
-  const text = await response.text();
+  let invalidJson = false;
   if (text) {
     try {
       data = JSON.parse(text);
     } catch {
-      data = null;
+      invalidJson = true;
     }
   }
 
   if (!response.ok) {
-    if (response.status === 401 && auth && unauthorizedHandler) unauthorizedHandler();
+    if (response.status === 401 && authenticated && unauthorizedHandler) unauthorizedHandler();
     throw new ApiError(extractMessage(data, response.status), response.status);
+  }
+  if (invalidJson || (!text && response.status !== 204)) {
+    throw new ApiError('Respons server bukan JSON yang valid. Coba lagi sebentar lagi.', response.status);
   }
   return data;
 }
@@ -86,6 +92,19 @@ const ApiService = {
     request(`/quizzes/${quizId}/submit`, { method: 'POST', body: { answers } }),
   getRecommendations: (topic) => request(`/recommendations${query({ topic })}`),
   getProgress: () => request('/students/me/progress'),
+  getBranches: () => request('/branches', { baseUrl: CONSULTATION_API_URL, auth: false }),
+  getBranch: (branchId) =>
+    request(`/branches/${encodeURIComponent(branchId)}`, { baseUrl: CONSULTATION_API_URL, auth: false }),
+  getBranchReviews: (branchId) =>
+    request(`/branches/${encodeURIComponent(branchId)}/reviews`, {
+      baseUrl: CONSULTATION_API_URL,
+      auth: false,
+    }),
+  getBranchParking: (branchId, radiusKm = 3) =>
+    request(`/branches/${encodeURIComponent(branchId)}/parking${query({ radius_km: radiusKm })}`, {
+      baseUrl: CONSULTATION_API_URL,
+      auth: false,
+    }),
 };
 
 export default ApiService;
