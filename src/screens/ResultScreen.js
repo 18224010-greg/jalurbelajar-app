@@ -2,63 +2,72 @@ import { StyleSheet, Text, View } from 'react-native';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
 import Button from '../components/Button';
+import { Badge, PageHeader, SectionHeader, ui } from '../components/UI';
 import { colors } from '../theme';
 
 export default function ResultScreen({ route, navigation }) {
   const { module, quiz, answers, result } = route.params;
-  const correctById = Object.fromEntries(result.results.map((r) => [r.question_id, r.correct]));
+  const correctById = Object.fromEntries(result.results.map((item) => [item.question_id, item.correct]));
+  const backToModules = () => navigation.popToTop();
 
   return (
     <Screen>
-      <View style={[styles.banner, result.passed ? styles.pass : styles.fail]}>
+      <PageHeader
+        eyebrow="HASIL LATIHAN"
+        title="Hasil kuis"
+        subtitle={quiz.title}
+        backLabel="Kembali ke modul"
+        onBack={backToModules}
+      />
+      <Card style={[styles.summary, result.passed ? styles.pass : styles.fail]}>
+        <Badge tone={result.passed ? 'success' : 'warn'}>{result.passed ? 'Lulus' : 'Belum lulus'}</Badge>
         <Text style={styles.percent}>{result.percentage}%</Text>
-        <Text style={styles.verdict}>{result.passed ? 'Lulus' : 'Belum lulus'}</Text>
-        <Text style={styles.score}>
-          Benar {result.score} dari {result.total} pertanyaan
+        <Text style={[ui.body, styles.score]}>{result.score} dari {result.total} jawaban benar</Text>
+        <Text style={[ui.meta, styles.summaryNote]}>
+          {result.passed ? 'Latihan selesai. Lanjutkan perjalanan belajarmu di modul berikutnya.' : 'Tinjau jawaban di bawah, lalu coba lagi saat kamu siap.'}
         </Text>
-      </View>
+      </Card>
 
-      <Text style={styles.section}>Rincian jawaban</Text>
-      {quiz.questions.map((q, index) => {
-        const correct = correctById[q.id];
+      <SectionHeader title="Tinjau jawabanmu" />
+      {quiz.questions.map((question, index) => {
+        const correct = correctById[question.id];
+        const response = question.options[answers[question.id]];
         return (
-          <Card key={q.id}>
-            <Text style={styles.question}>
-              {index + 1}. {q.text}
-            </Text>
-            <Text style={styles.yourAnswer}>Jawabanmu: {q.options[answers[q.id]]}</Text>
-            <Text style={correct ? styles.correct : styles.wrong}>
-              {correct ? 'Benar' : 'Salah'}
-            </Text>
+          <Card key={question.id} style={styles.answerCard}>
+            <View style={styles.answerHeading}>
+              <Text style={[ui.meta, styles.questionNumber]}>PERTANYAAN {index + 1}</Text>
+              <Badge tone={correct === true ? 'success' : correct === false ? 'error' : 'default'}>
+                {correct === true ? 'Benar' : correct === false ? 'Salah' : 'Belum dinilai'}
+              </Badge>
+            </View>
+            <Text style={[ui.body, styles.question]}>{question.text}</Text>
+            <View style={styles.response}>
+              <Text style={ui.meta}>Jawabanmu</Text>
+              <Text style={ui.body}>{response ?? 'Tidak ada jawaban'}</Text>
+            </View>
           </Card>
         );
       })}
 
-      <Button
-        title="Coba lagi"
-        variant="secondary"
-        onPress={() => navigation.replace('Quiz', { module })}
-      />
-      <Button
-        title="Kembali ke daftar modul"
-        onPress={() => navigation.popToTop()}
-        style={styles.second}
-      />
+      <View style={styles.actions}>
+        <Button title="Kembali ke daftar modul" onPress={backToModules} />
+        <Button title="Coba kuis lagi" variant="secondary" onPress={() => navigation.replace('Quiz', { module })} />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: { borderRadius: 14, padding: 20, alignItems: 'center', marginBottom: 16 },
+  summary: { alignItems: 'center', padding: 24, marginBottom: 32, gap: 8 },
   pass: { backgroundColor: colors.successBg },
-  fail: { backgroundColor: colors.dangerBg },
-  percent: { fontSize: 44, fontWeight: '800', color: colors.text },
-  verdict: { fontSize: 20, fontWeight: '700', color: colors.text, marginTop: 2 },
-  score: { fontSize: 15, color: colors.muted, marginTop: 6 },
-  section: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 10 },
-  question: { fontSize: 15, fontWeight: '600', color: colors.text },
-  yourAnswer: { fontSize: 14, color: colors.muted, marginTop: 6 },
-  correct: { fontSize: 14, fontWeight: '700', color: colors.success, marginTop: 4 },
-  wrong: { fontSize: 14, fontWeight: '700', color: colors.danger, marginTop: 4 },
-  second: { marginTop: 12 },
+  fail: { backgroundColor: '#FFF1D6' },
+  percent: { fontSize: 48, lineHeight: 58, fontWeight: '800', color: colors.text, marginTop: 8 },
+  score: { textAlign: 'center', fontWeight: '700' },
+  summaryNote: { textAlign: 'center', marginTop: 8 },
+  answerCard: { padding: 16, marginBottom: 16 },
+  answerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  questionNumber: { fontWeight: '700' },
+  question: { fontWeight: '700' },
+  response: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 12, marginTop: 16, gap: 4 },
+  actions: { gap: 12, marginTop: 8 },
 });

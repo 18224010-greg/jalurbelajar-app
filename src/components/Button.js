@@ -14,7 +14,8 @@ export default function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: inactive }}
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: inactive, busy: loading }}
       onPress={onPress}
       disabled={inactive}
       style={({ pressed }) => [
@@ -36,9 +37,10 @@ export default function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 48,
-    borderRadius: 10,
+    minHeight: 52,
+    borderRadius: 12,
     paddingHorizontal: 16,
+    paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -46,6 +48,6 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary },
   inactive: { opacity: 0.5 },
   pressed: { opacity: 0.8 },
-  text: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  text: { color: '#FFFFFF', fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center' },
   textSecondary: { color: colors.primary },
 });

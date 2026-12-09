@@ -16,15 +16,17 @@ export default function Chip({ label, selected, onPress }) {
 
 const styles = StyleSheet.create({
   chip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    maxWidth: '100%',
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.card,
-    marginRight: 8,
   },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  text: { color: colors.text, fontSize: 14 },
-  textSelected: { color: '#FFFFFF', fontWeight: '600' },
+  selected: { backgroundColor: colors.wash, borderColor: colors.primary },
+  text: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  textSelected: { color: colors.primary, fontWeight: '700' },
 });

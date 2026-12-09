@@ -19,11 +19,11 @@ export default function Card({ children, onPress, style }) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
-    marginBottom: 10,
+    padding: 16,
+    marginBottom: 16,
   },
   pressed: { opacity: 0.85 },
 });

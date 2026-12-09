@@ -8,15 +8,11 @@ const Stack = createNativeStackNavigator();
 
 export default function LearnStack() {
   return (
-    <Stack.Navigator>
-      <Stack.Screen name="Modules" component={ModulesScreen} options={{ title: 'Modul Belajar' }} />
-      <Stack.Screen name="ModuleDetail" component={ModuleDetailScreen} options={{ title: 'Detail Modul' }} />
-      <Stack.Screen name="Quiz" component={QuizScreen} options={{ title: 'Kuis' }} />
-      <Stack.Screen
-        name="Result"
-        component={ResultScreen}
-        options={{ title: 'Hasil Kuis', headerBackVisible: false }}
-      />
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="Modules" component={ModulesScreen} />
+      <Stack.Screen name="ModuleDetail" component={ModuleDetailScreen} />
+      <Stack.Screen name="Quiz" component={QuizScreen} />
+      <Stack.Screen name="Result" component={ResultScreen} />
     </Stack.Navigator>
   );
 }

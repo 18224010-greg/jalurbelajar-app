@@ -1,95 +1,65 @@
 import { useMemo, useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
 import Chip from '../components/Chip';
+import Icon from '../components/Icon';
+import { PageHeader, ui } from '../components/UI';
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews';
 import ApiService from '../services/ApiService';
 import useAsync from '../hooks/useAsync';
 import { formatLevel, formatTopic } from '../utils/format';
 import { colors } from '../theme';
 
-const LEVELS = ['pemula', 'menengah', 'lanjut'];
-
 export default function ModulesScreen({ navigation }) {
   const [topic, setTopic] = useState(null);
   const [level, setLevel] = useState(null);
-
-  // Semua modul dimuat sekali; penyaringan dilakukan di perangkat.
   const { data, loading, error, reload } = useAsync(() => ApiService.getModules(), []);
-
   const topics = useMemo(() => [...new Set((data || []).map((m) => m.topic))].sort(), [data]);
-  const filtered = useMemo(
-    () =>
-      (data || []).filter((m) => (!topic || m.topic === topic) && (!level || m.level === level)),
-    [data, topic, level],
-  );
-
-  if (loading && !data) {
-    return (
-      <Screen scroll={false}>
-        <LoadingView message="Memuat modul..." />
-      </Screen>
-    );
-  }
-  if (error) {
-    return (
-      <Screen scroll={false}>
-        <ErrorView message={error} onRetry={reload} />
-      </Screen>
-    );
-  }
-
+  const levels = useMemo(() => [...new Set((data || []).map((m) => m.level))], [data]);
+  const filtered = useMemo(() => (data || []).filter((m) => (!topic || m.topic === topic) && (!level || m.level === level)), [data, topic, level]);
   const header = (
     <View>
+      <PageHeader eyebrow="PERPUSTAKAAN MODUL" title="Belajar" subtitle="Temukan topik dan tingkat belajar yang sesuai." />
       <Text style={styles.label}>Topik</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-        <Chip label="Semua" selected={!topic} onPress={() => setTopic(null)} />
-        {topics.map((t) => (
-          <Chip key={t} label={formatTopic(t)} selected={t === topic} onPress={() => setTopic(t)} />
-        ))}
-      </ScrollView>
-      <Text style={styles.label}>Level</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-        <Chip label="Semua" selected={!level} onPress={() => setLevel(null)} />
-        {LEVELS.map((l) => (
-          <Chip key={l} label={formatLevel(l)} selected={l === level} onPress={() => setLevel(l)} />
-        ))}
-      </ScrollView>
+      <View style={styles.filters}><Chip label="Semua topik" selected={!topic} onPress={() => setTopic(null)} />{topics.map((t) => <Chip key={t} label={formatTopic(t)} selected={t === topic} onPress={() => setTopic(t)} />)}</View>
+      <Text style={styles.label}>Tingkat</Text>
+      <View style={styles.filters}><Chip label="Semua tingkat" selected={!level} onPress={() => setLevel(null)} />{levels.map((l) => <Chip key={l} label={formatLevel(l)} selected={l === level} onPress={() => setLevel(l)} />)}</View>
+      {!loading && !error ? <Text style={styles.count}>{filtered.length} modul tersedia</Text> : null}
     </View>
   );
-
   return (
     <Screen scroll={false}>
       <FlatList
-        data={filtered}
+        data={error ? [] : filtered}
         keyExtractor={(item) => String(item.id)}
         ListHeaderComponent={header}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
-        ListEmptyComponent={
-          <EmptyView
-            title="Tidak ada modul"
-            message="Tidak ada modul yang cocok dengan penyaring yang dipilih."
-          />
-        }
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={loading ? <LoadingView message="Memuat modul..." /> : error ? <ErrorView message={error} onRetry={reload} /> : <EmptyView title="Tidak ada modul" message="Belum ada modul untuk pilihan ini. Coba topik atau tingkat lainnya." />}
         renderItem={({ item }) => (
-          <Card onPress={() => navigation.navigate('ModuleDetail', { module: item })}>
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.meta}>
-              {formatTopic(item.topic)} · {formatLevel(item.level)}
-            </Text>
-            <Text style={styles.desc}>{item.description}</Text>
+          <Card onPress={() => navigation.navigate('ModuleDetail', { module: item })} style={styles.module}>
+            <View style={ui.row}>
+              <View style={ui.grow}>
+                <Text style={styles.meta}>{formatTopic(item.topic)} · {formatLevel(item.level)}</Text>
+                <Text style={styles.title}>{item.title}</Text>
+                <Text numberOfLines={2} style={ui.meta}>{item.description}</Text>
+              </View>
+              <Icon name="chevron-right" size={20} color={colors.muted} />
+            </View>
           </Card>
         )}
       />
     </Screen>
   );
 }
-
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: '700', color: colors.text, marginBottom: 6 },
-  chips: { marginBottom: 12, flexGrow: 0 },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text },
-  meta: { fontSize: 13, color: colors.primary, marginTop: 2, fontWeight: '600' },
-  desc: { fontSize: 14, color: colors.muted, marginTop: 6 },
+  label: { ...ui.meta, color: colors.text, fontWeight: '600', marginBottom: 8 },
+  filters: { ...ui.chips, marginBottom: 16 },
+  count: { ...ui.meta, marginTop: 8, marginBottom: 16 },
+  list: { paddingBottom: 8 },
+  module: { marginBottom: 8 },
+  title: { ...ui.body, fontWeight: '700', marginVertical: 8 },
+  meta: { ...ui.meta, color: colors.primary },
 });

@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import Screen from '../components/Screen';
 import TextField from '../components/TextField';
 import Button from '../components/Button';
+import Card from '../components/Card';
+import { PageHeader, Notice, ui } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { validateRegisterForm } from '../utils/validators';
-import { colors } from '../theme';
 
 export default function RegisterScreen({ navigation }) {
   const { signUp } = useAuth();
@@ -13,10 +14,14 @@ export default function RegisterScreen({ navigation }) {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
 
   const update = (field) => (value) => setForm((f) => ({ ...f, [field]: value }));
 
   const onSubmit = async () => {
+    if (loading) return;
     const found = validateRegisterForm(form);
     setErrors(found);
     setSubmitError(null);
@@ -32,60 +37,93 @@ export default function RegisterScreen({ navigation }) {
 
   return (
     <Screen>
-      <TextField
-        label="Nama"
-        value={form.name}
-        onChangeText={update('name')}
-        autoCapitalize="words"
-        placeholder="Nama lengkap"
-        error={errors.name}
+      <PageHeader
+        eyebrow="JalurBelajar"
+        title="Mulai perjalananmu"
+        subtitle="Buat akun untuk belajar dan menyimpan progresmu."
+        backLabel="Kembali ke masuk"
+        onBack={() => navigation.goBack()}
       />
-      <TextField
-        label="Email"
-        value={form.email}
-        onChangeText={update('email')}
-        keyboardType="email-address"
-        autoComplete="email"
-        placeholder="nama@email.com"
-        error={errors.email}
-      />
-      <TextField
-        label="Password"
-        value={form.password}
-        onChangeText={update('password')}
-        secureTextEntry
-        placeholder="Minimal 6 karakter"
-        error={errors.password}
-      />
-      <TextField
-        label="Konfirmasi password"
-        value={form.confirmPassword}
-        onChangeText={update('confirmPassword')}
-        secureTextEntry
-        placeholder="Ulangi password"
-        error={errors.confirmPassword}
-      />
-
-      {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
-
-      <Button title="Daftar" onPress={onSubmit} loading={loading} />
-      <Button
-        title="Sudah punya akun? Masuk"
-        variant="secondary"
-        onPress={() => navigation.goBack()}
-        style={styles.second}
-      />
+      <Card style={styles.form}>
+        <View style={styles.formHeading}>
+          <Text accessibilityRole="header" style={ui.section}>Buat akun</Text>
+          <Text style={ui.meta}>Isi semua kolom di bawah ini.</Text>
+        </View>
+        <TextField
+          label="Nama lengkap"
+          value={form.name}
+          onChangeText={update('name')}
+          autoCapitalize="words"
+          autoComplete="name"
+          placeholder="Nama lengkapmu"
+          error={errors.name}
+          editable={!loading}
+          returnKeyType="next"
+          onSubmitEditing={() => emailRef.current?.focus()}
+          blurOnSubmit={false}
+        />
+        <TextField
+          ref={emailRef}
+          label="Email"
+          value={form.email}
+          onChangeText={update('email')}
+          keyboardType="email-address"
+          autoComplete="email"
+          autoCorrect={false}
+          placeholder="nama@email.com"
+          error={errors.email}
+          editable={!loading}
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          blurOnSubmit={false}
+        />
+        <TextField
+          ref={passwordRef}
+          label="Password"
+          value={form.password}
+          onChangeText={update('password')}
+          secureTextEntry
+          autoComplete="new-password"
+          placeholder="Minimal 6 karakter"
+          error={errors.password}
+          editable={!loading}
+          returnKeyType="next"
+          onSubmitEditing={() => confirmRef.current?.focus()}
+          blurOnSubmit={false}
+        />
+        <TextField
+          ref={confirmRef}
+          label="Konfirmasi password"
+          value={form.confirmPassword}
+          onChangeText={update('confirmPassword')}
+          secureTextEntry
+          autoComplete="new-password"
+          placeholder="Ulangi password"
+          error={errors.confirmPassword}
+          editable={!loading}
+          returnKeyType="done"
+          onSubmitEditing={onSubmit}
+        />
+        {submitError ? <View style={styles.error}><Notice tone="error">{submitError}</Notice></View> : null}
+        <Button title="Buat akun" onPress={onSubmit} loading={loading} />
+      </Card>
+      <View style={styles.signIn}>
+        <Text style={[ui.meta, styles.center]}>Sudah punya akun?</Text>
+        <Button
+          title="Masuk ke akun"
+          variant="secondary"
+          onPress={() => navigation.goBack()}
+          disabled={loading}
+        />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  submitError: {
-    color: colors.danger,
-    backgroundColor: colors.dangerBg,
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 12,
-  },
-  second: { marginTop: 12 },
+  form: { padding: 24, marginBottom: 0 },
+  formHeading: { gap: 8, marginBottom: 24 },
+  error: { marginBottom: 16 },
+  signIn: { gap: 16, marginTop: 24, marginBottom: 16 },
+  center: { textAlign: 'center' },
 });
