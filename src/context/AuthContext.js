@@ -73,17 +73,17 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const signIn = useCallback(async (email, password) => {
-    const result = await ApiService.login(email.trim(), password);
+  const signIn = useCallback(async (email, password, role = 'student') => {
+    const result = await ApiService.login(email.trim(), password, role);
     setAuthToken(result.access_token);
     await saveSession(result.access_token, result.user);
     setUser(result.user);
   }, []);
 
   const signUp = useCallback(
-    async (name, email, password) => {
-      await ApiService.register(name.trim(), email.trim(), password);
-      await signIn(email, password);
+    async (name, email, password, role = 'student') => {
+      await ApiService.register(name.trim(), email.trim(), password, role);
+      await signIn(email, password, role);
     },
     [signIn],
   );

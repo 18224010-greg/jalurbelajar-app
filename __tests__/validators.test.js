@@ -4,6 +4,7 @@ import {
   validateName,
   validateLoginForm,
   validateRegisterForm,
+  validateLocationForm,
 } from '../src/utils/validators';
 
 describe('validateEmail', () => {
@@ -69,5 +70,44 @@ describe('validateRegisterForm', () => {
   test('semua kolom kosong', () => {
     const errors = validateRegisterForm({ name: '', email: '', password: '', confirmPassword: '' });
     expect(Object.keys(errors).sort()).toEqual(['email', 'name', 'password']);
+  });
+});
+
+describe('validateLocationForm', () => {
+  const valid = { name: 'Tempat sendiri', address: 'Alamat yang boleh dibagikan', latitude: '-6.2', longitude: '106.8' };
+  test('menerima angka desimal dengan spasi dan kedua batas inklusif', () => {
+    expect(validateLocationForm({ ...valid, latitude: ' -6.2 ', longitude: ' 106.8 ' })).toEqual({});
+    expect(validateLocationForm({ ...valid, latitude: '-90', longitude: '-180' })).toEqual({});
+    expect(validateLocationForm({ ...valid, latitude: '90', longitude: '180' })).toEqual({});
+    expect(validateLocationForm({ ...valid, latitude: '0', longitude: '0' })).toEqual({});
+  });
+  test('menolak nama, alamat, dan koordinat berisi spasi saja', () => {
+    expect(Object.keys(validateLocationForm({ name: ' ', address: ' ', latitude: ' ', longitude: '' })).sort())
+      .toEqual(['address', 'latitude', 'longitude', 'name']);
+  });
+  test.each(['NaN', NaN, 'Infinity', '-Infinity', 'abc', '6,2'])('menolak koordinat bukan angka finite: %s', (value) => {
+    expect(validateLocationForm({ ...valid, latitude: value, longitude: value })).toEqual({
+      latitude: 'Lintang harus berupa angka antara -90 dan 90',
+      longitude: 'Bujur harus berupa angka antara -180 dan 180',
+    });
+  });
+  test.each([['90.0001', '180.0001'], ['-90.0001', '-180.0001']])('menolak koordinat di luar bumi', (latitude, longitude) => {
+    expect(Object.keys(validateLocationForm({ ...valid, latitude, longitude })).sort()).toEqual(['latitude', 'longitude']);
+  });
+  test('menerima panjang maksimum backend setelah pemangkasan spasi', () => {
+    expect(validateLocationForm({
+      ...valid, name: ` ${'n'.repeat(120)} `, address: ` ${'a'.repeat(500)} `, description: ` ${'d'.repeat(2000)} `,
+    })).toEqual({});
+  });
+  test.each([
+    ['name', 121, 'Nama tempat maksimal 120 karakter'],
+    ['address', 501, 'Alamat maksimal 500 karakter'],
+    ['description', 2001, 'Deskripsi maksimal 2000 karakter'],
+  ])('menolak %s melebihi batas backend', (field, length, message) => {
+    expect(validateLocationForm({ ...valid, [field]: 'x'.repeat(length) })).toEqual({ [field]: message });
+  });
+  test('deskripsi boleh kosong atau hanya spasi', () => {
+    expect(validateLocationForm({ ...valid, description: '' })).toEqual({});
+    expect(validateLocationForm({ ...valid, description: '   ' })).toEqual({});
   });
 });

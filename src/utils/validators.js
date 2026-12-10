@@ -41,3 +41,24 @@ export function validateRegisterForm({ name, email, password, confirmPassword })
   else if (password !== confirmPassword) errors.confirmPassword = 'Konfirmasi password tidak sama';
   return errors;
 }
+
+export const LOCATION_FIELD_LIMITS = { name: 120, address: 500, description: 2000 };
+
+export function validateLocationForm({ name, address, description = '', latitude, longitude }) {
+  const errors = {};
+  if (!name.trim()) errors.name = 'Nama tempat wajib diisi';
+  else if (name.trim().length > LOCATION_FIELD_LIMITS.name) errors.name = 'Nama tempat maksimal 120 karakter';
+  if (!address.trim()) errors.address = 'Alamat wajib diisi';
+  else if (address.trim().length > LOCATION_FIELD_LIMITS.address) errors.address = 'Alamat maksimal 500 karakter';
+  if (description.trim().length > LOCATION_FIELD_LIMITS.description) errors.description = 'Deskripsi maksimal 2000 karakter';
+  for (const [field, value, limit, label] of [
+    ['latitude', latitude, 90, 'Lintang'],
+    ['longitude', longitude, 180, 'Bujur'],
+  ]) {
+    if (String(value).trim() === '') errors[field] = `${label} wajib diisi`;
+    else if (!Number.isFinite(Number(value)) || Math.abs(Number(value)) > limit) {
+      errors[field] = `${label} harus berupa angka antara -${limit} dan ${limit}`;
+    }
+  }
+  return errors;
+}

@@ -47,9 +47,9 @@ export default function HomeScreen({ navigation }) {
       )}
       <Button title="Jelajahi semua modul" variant="secondary" onPress={() => navigation.navigate('Belajar', { screen: 'Modules' })} style={styles.browse} />
       <Card>
-        <View style={ui.row}><Icon name="messages-square" color={colors.muted} /><Text style={[ui.section, ui.grow]}>Kenali cabang konsultasi</Text></View>
-        <Text style={[ui.body, styles.consultationText]}>Lihat informasi cabang, ulasan, dan parkir di sekitarnya.</Text>
-        <Button title="Lihat cabang" variant="secondary" onPress={() => navigation.navigate('Konsultasi', { screen: 'Branches' })} />
+        <View style={ui.row}><Icon name="messages-square" color={colors.muted} /><Text style={[ui.section, ui.grow]}>Kenali mitra belajar</Text></View>
+        <Text style={[ui.body, styles.consultationText]}>Lihat tempat belajar, sumber informasi, ulasan, dan parkir di sekitarnya.</Text>
+        <Button title="Lihat tempat belajar" variant="secondary" onPress={() => navigation.navigate('Konsultasi', { screen: 'Branches' })} />
       </Card>
     </Screen>
   );

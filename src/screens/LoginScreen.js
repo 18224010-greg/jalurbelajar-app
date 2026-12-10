@@ -4,6 +4,7 @@ import Screen from '../components/Screen';
 import TextField from '../components/TextField';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import RoleChoice from '../components/RoleChoice';
 import { PageHeader, Notice, ui } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { validateLoginForm } from '../utils/validators';
@@ -11,6 +12,7 @@ import { colors } from '../theme';
 
 export default function LoginScreen({ navigation }) {
   const { signIn } = useAuth();
+  const [role, setRole] = useState('student');
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
@@ -27,7 +29,7 @@ export default function LoginScreen({ navigation }) {
     if (Object.keys(found).length > 0) return;
     setLoading(true);
     try {
-      await signIn(form.email, form.password);
+      await signIn(form.email, form.password, role);
     } catch (error) {
       setSubmitError(error.message);
       setLoading(false);
@@ -39,8 +41,8 @@ export default function LoginScreen({ navigation }) {
       <View style={styles.intro}>
         <PageHeader
           eyebrow="JalurBelajar"
-          title="Belajar punya arah."
-          subtitle="Temukan materi sesuai kemampuanmu, lalu lihat kemajuanmu selangkah demi selangkah."
+          title={role === 'mentor' ? 'Bagikan tempat belajarmu.' : 'Belajar punya arah.'}
+          subtitle={role === 'mentor' ? 'Kelola lokasi milikmu dan pilih kapan ingin menampilkannya di direktori publik.' : 'Temukan materi sesuai kemampuanmu, lalu lihat kemajuanmu selangkah demi selangkah.'}
         />
         <View style={styles.introNote}>
           <View style={styles.accent} />
@@ -49,9 +51,10 @@ export default function LoginScreen({ navigation }) {
       </View>
 
       <Card style={styles.form}>
+        <RoleChoice role={role} onChange={(value) => { setRole(value); setSubmitError(null); }} disabled={loading} />
         <View style={styles.formHeading}>
-          <Text accessibilityRole="header" style={ui.section}>Masuk ke akunmu</Text>
-          <Text style={ui.meta}>Lanjutkan perjalanan belajarmu di sini.</Text>
+          <Text accessibilityRole="header" style={ui.section}>{role === 'mentor' ? 'Masuk sebagai mentor' : 'Masuk ke akunmu'}</Text>
+          <Text style={ui.meta}>{role === 'mentor' ? 'Gunakan akun mentor untuk mengelola tempat belajar.' : 'Lanjutkan perjalanan belajarmu di sini.'}</Text>
         </View>
         <TextField
           label="Email"
@@ -89,7 +92,7 @@ export default function LoginScreen({ navigation }) {
         <Button
           title="Buat akun"
           variant="secondary"
-          onPress={() => navigation.navigate('Register')}
+          onPress={() => navigation.navigate('Register', { role })}
           disabled={loading}
         />
       </View>

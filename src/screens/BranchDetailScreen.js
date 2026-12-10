@@ -25,7 +25,7 @@ function formatDistance(value) {
   if (value === null || value === undefined || value === '') return 'Jarak belum tersedia';
   const distance = Number(value);
   return Number.isFinite(distance)
-    ? `${distance.toLocaleString('id-ID', { maximumFractionDigits: 2 })} km dari cabang`
+    ? `${distance.toLocaleString('id-ID', { maximumFractionDigits: 2 })} km dari tempat belajar`
     : 'Jarak belum tersedia';
 }
 
@@ -62,42 +62,49 @@ function Provenance({ children }) {
   );
 }
 
-function ReviewsPanel({ branchId }) {
+function ReviewsPanel({ branchId, demo, mentor }) {
   const { data, loading, error, reload } = useAsync(
     () => ApiService.getBranchReviews(branchId),
     [branchId],
   );
+  const mapped = !mentor && data?.spillspot_place_id != null;
 
   return (
     <View style={styles.section}>
       <SectionHeader title="Ulasan pengunjung" />
       <Card style={styles.panel}>
         <View style={styles.panelIntro}>
-          <Badge tone="warn">Demo · SpillSpot</Badge>
-          <Text style={ui.meta}>Ulasan mitra untuk demonstrasi, bukan ulasan tentang cabang sebenarnya.</Text>
+          <Badge tone={demo ? 'warn' : 'default'}>{demo ? 'Demo · SpillSpot' : 'SpillSpot'}</Badge>
+          <Text style={ui.meta}>{demo ? 'Ulasan mitra untuk demonstrasi, bukan ulasan tentang lokasi sebenarnya.' : 'Ulasan hanya tersedia jika lokasi memiliki pemetaan ke SpillSpot.'}</Text>
         </View>
         {loading ? <LoadingView message="Memuat ulasan SpillSpot..." /> : error ? (
           <ErrorView message="Ulasan SpillSpot belum dapat dimuat. Coba lagi sebentar lagi." onRetry={reload} />
         ) : data ? (
           <>
-            <View style={styles.ratingSummary}>
-              <Text style={styles.rating}>{formatRating(data.rating)}</Text>
-              <Text style={ui.meta}>{data.total} ulasan</Text>
-            </View>
-            {data.items.length === 0 ? (
-              <EmptyView title="Belum ada ulasan" message="SpillSpot belum mengembalikan ulasan untuk tempat demo ini." />
-            ) : data.items.map((item, index) => (
-              <View key={`${item.name}-${index}`} style={styles.item}>
-                <View style={styles.reviewHeading}>
-                  <Text style={[ui.body, styles.itemTitle, styles.grow]}>{item.name}</Text>
-                  <Badge>{formatRating(item.rating)}</Badge>
+            {!mapped ? (
+              <EmptyView title="Belum ada pemetaan ulasan" message="Lokasi ini belum dipetakan ke SpillSpot. Tidak ada ulasan yang dapat dikaitkan dengan tempat ini." />
+            ) : (
+              <>
+                <View style={styles.ratingSummary}>
+                  <Text style={styles.rating}>{formatRating(data.rating)}</Text>
+                  <Text style={ui.meta}>{data.total} ulasan</Text>
                 </View>
-                <Text style={[ui.body, styles.itemTitle]}>{item.title}</Text>
-                <Text style={ui.body}>{item.description}</Text>
-              </View>
-            ))}
+                {data.items.length === 0 ? (
+                  <EmptyView title="Belum ada ulasan" message={demo ? 'SpillSpot belum mengembalikan ulasan untuk tempat demo ini.' : 'SpillSpot belum mengembalikan ulasan untuk lokasi ini.'} />
+                ) : data.items.map((item, index) => (
+                  <View key={`${item.name}-${index}`} style={styles.item}>
+                    <View style={styles.reviewHeading}>
+                      <Text style={[ui.body, styles.itemTitle, styles.grow]}>{item.name}</Text>
+                      <Badge>{formatRating(item.rating)}</Badge>
+                    </View>
+                    <Text style={[ui.body, styles.itemTitle]}>{item.title}</Text>
+                    <Text style={ui.body}>{item.description}</Text>
+                  </View>
+                ))}
+              </>
+            )}
             <Provenance>
-              <Text style={ui.meta}>Sumber: SpillSpot · tempat #{data.spillspot_place_id}. Pemetaan ke cabang ini hanya untuk demo.</Text>
+              <Text style={ui.meta}>{mapped ? `Sumber: SpillSpot · tempat #${data.spillspot_place_id}.${demo ? ' Pemetaan ke lokasi ini hanya untuk demo.' : ''}` : 'Sumber: SpillSpot · tidak ada pemetaan untuk lokasi ini.'}</Text>
               {data.note ? <Text style={ui.meta}>{data.note}</Text> : null}
             </Provenance>
             <Button title="Muat ulang ulasan" variant="secondary" onPress={reload} style={styles.reload} />
@@ -108,7 +115,7 @@ function ReviewsPanel({ branchId }) {
   );
 }
 
-function ParkingPanel({ branchId }) {
+function ParkingPanel({ branchId, demo }) {
   const { data, loading, error, reload } = useAsync(
     () => ApiService.getBranchParking(branchId),
     [branchId],
@@ -119,7 +126,7 @@ function ParkingPanel({ branchId }) {
       <SectionHeader title="Parkir sekitar" />
       <Card style={styles.panel}>
         <View style={styles.panelIntro}>
-          <Text style={[ui.meta, styles.provider]}>ParkirKita · radius 3 km dari cabang demo</Text>
+          <Text style={[ui.meta, styles.provider]}>ParkirKita · radius 3 km dari {demo ? 'lokasi demo' : 'tempat belajar'}</Text>
           <Notice>Kapasitas adalah daya tampung, bukan tempat kosong. Kondisi dari laporan pengguna tidak menjamin ketersediaan.</Notice>
         </View>
         {loading ? <LoadingView message="Memuat parkir ParkirKita..." /> : error ? (
@@ -179,31 +186,36 @@ export default function BranchDetailScreen({ route, navigation }) {
   const { branchId, branch: listedBranch } = route.params;
   const { data, loading, error, reload } = useAsync(() => ApiService.getBranch(branchId), [branchId]);
   const branch = data || listedBranch;
+  const mentor = branch?.data_source === 'mentor';
+  const demo = branch?.data_source === 'demo' || Boolean(branch?.demo_data);
 
   return (
     <Screen>
       <PageHeader
-        eyebrow="CABANG DEMO"
-        title={branch?.name || 'Detail cabang'}
+        eyebrow={mentor ? 'MITRA BELAJAR' : demo ? 'LOKASI DEMO' : 'TEMPAT BELAJAR'}
+        title={branch?.name || 'Detail tempat belajar'}
         subtitle={branch?.area}
-        backLabel="Kembali ke cabang"
+        backLabel="Kembali ke tempat belajar"
         onBack={() => navigation.goBack()}
       />
       <Card style={styles.summary}>
         {branch ? (
           <View style={styles.summaryContent}>
-            <Text style={[ui.meta, styles.provider]}>ALAMAT CABANG</Text>
+            <Text style={[ui.meta, styles.provider]}>ALAMAT TEMPAT BELAJAR</Text>
             <Text style={ui.body}>{branch.address}</Text>
+            {branch.mentor_name ? <Text style={ui.meta}>Diterbitkan oleh mentor: {branch.mentor_name}</Text> : null}
+            {branch.description ? <Text style={ui.body}>{branch.description}</Text> : null}
+            {mentor ? <Text selectable style={ui.meta}>Koordinat: {branch.latitude}, {branch.longitude}</Text> : null}
           </View>
         ) : null}
-        <Notice tone="warn">Informasi cabang demo. Aplikasi ini tidak menyediakan pemesanan konsultasi.</Notice>
-        {loading ? <LoadingView message="Memuat detail cabang..." /> : error ? (
-          <ErrorView message="Detail cabang belum dapat dimuat. Coba lagi sebentar lagi." onRetry={reload} />
+        <Notice tone={mentor || demo ? 'warn' : 'default'}>{mentor ? 'Lokasi diterbitkan sendiri oleh mentor dan belum diverifikasi. Informasi bukan jaminan layanan. Tidak tersedia pemesanan.' : demo ? 'Informasi lokasi demo untuk eksplorasi, bukan lokasi konsultasi operasional. Tidak tersedia pemesanan.' : 'Informasi tempat belajar. Aplikasi ini tidak menyediakan pemesanan.'}</Notice>
+        {loading ? <LoadingView message="Memuat detail tempat belajar..." /> : error ? (
+          <ErrorView message="Detail tempat belajar belum dapat dimuat. Coba lagi sebentar lagi." onRetry={reload} />
         ) : null}
         {branch?.note ? <Provenance><Text style={ui.meta}>{branch.note}</Text></Provenance> : null}
       </Card>
-      <ReviewsPanel branchId={branchId} />
-      <ParkingPanel branchId={branchId} />
+      <ReviewsPanel key={`reviews-${branchId}`} branchId={branchId} demo={demo} mentor={mentor} />
+      <ParkingPanel key={`parking-${branchId}`} branchId={branchId} demo={demo} />
     </Screen>
   );
 }

@@ -81,10 +81,14 @@ function query(params) {
 }
 
 const ApiService = {
-  register: (name, email, password) =>
-    request('/auth/register', { method: 'POST', auth: false, body: { name, email, password } }),
-  login: (email, password) =>
-    request('/auth/login', { method: 'POST', auth: false, body: { email, password } }),
+  register: (name, email, password, role = 'student') =>
+    request(role === 'mentor' ? '/auth/mentor/register' : '/auth/register', {
+      method: 'POST', auth: false, body: { name, email, password },
+    }),
+  login: (email, password, role = 'student') =>
+    request(role === 'mentor' ? '/auth/mentor/login' : '/auth/login', {
+      method: 'POST', auth: false, body: { email, password },
+    }),
   getMe: () => request('/auth/me'),
   getModules: ({ topic, level } = {}) => request(`/modules${query({ topic, level })}`),
   getQuiz: (moduleId) => request(`/modules/${moduleId}/quiz`),
@@ -92,6 +96,13 @@ const ApiService = {
     request(`/quizzes/${quizId}/submit`, { method: 'POST', body: { answers } }),
   getRecommendations: (topic) => request(`/recommendations${query({ topic })}`),
   getProgress: () => request('/students/me/progress'),
+  getMentorLocations: () => request('/mentor/locations'),
+  createMentorLocation: (location) =>
+    request('/mentor/locations', { method: 'POST', body: location }),
+  updateMentorLocation: (id, location) =>
+    request(`/mentor/locations/${encodeURIComponent(id)}`, { method: 'PUT', body: location }),
+  deleteMentorLocation: (id) =>
+    request(`/mentor/locations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   getBranches: () => request('/branches', { baseUrl: CONSULTATION_API_URL, auth: false }),
   getBranch: (branchId) =>
     request(`/branches/${encodeURIComponent(branchId)}`, { baseUrl: CONSULTATION_API_URL, auth: false }),

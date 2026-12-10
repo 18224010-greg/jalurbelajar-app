@@ -4,12 +4,14 @@ import Screen from '../components/Screen';
 import TextField from '../components/TextField';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import RoleChoice from '../components/RoleChoice';
 import { PageHeader, Notice, ui } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { validateRegisterForm } from '../utils/validators';
 
-export default function RegisterScreen({ navigation }) {
+export default function RegisterScreen({ navigation, route }) {
   const { signUp } = useAuth();
+  const [role, setRole] = useState(route.params?.role === 'mentor' ? 'mentor' : 'student');
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
@@ -28,7 +30,7 @@ export default function RegisterScreen({ navigation }) {
     if (Object.keys(found).length > 0) return;
     setLoading(true);
     try {
-      await signUp(form.name, form.email, form.password);
+      await signUp(form.name, form.email, form.password, role);
     } catch (error) {
       setSubmitError(error.message);
       setLoading(false);
@@ -39,12 +41,13 @@ export default function RegisterScreen({ navigation }) {
     <Screen>
       <PageHeader
         eyebrow="JalurBelajar"
-        title="Mulai perjalananmu"
-        subtitle="Buat akun untuk belajar dan menyimpan progresmu."
+        title={role === 'mentor' ? 'Daftar sebagai mentor' : 'Mulai perjalananmu'}
+        subtitle={role === 'mentor' ? 'Buat akun untuk menerbitkan lokasi belajar milikmu. Lokasi baru disimpan sebagai draf kecuali kamu memilih publikasi.' : 'Buat akun untuk belajar dan menyimpan progresmu.'}
         backLabel="Kembali ke masuk"
         onBack={() => navigation.goBack()}
       />
       <Card style={styles.form}>
+        <RoleChoice role={role} onChange={(value) => { setRole(value); setSubmitError(null); }} disabled={loading} />
         <View style={styles.formHeading}>
           <Text accessibilityRole="header" style={ui.section}>Buat akun</Text>
           <Text style={ui.meta}>Isi semua kolom di bawah ini.</Text>

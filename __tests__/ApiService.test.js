@@ -169,3 +169,106 @@ describe('extractMessage', () => {
     expect(extractMessage(null, 500)).toBe('Terjadi kesalahan pada server (kode 500)');
   });
 });
+
+describe('mentor authentication and locations', () => {
+  test.each([
+    [undefined, '/auth/login', 'student'],
+    ['mentor', '/auth/mentor/login', 'mentor'],
+    [undefined, '/auth/login', 'mentor'],
+  ])('login role %s uses %s and preserves server role %s', async (role, endpoint, serverRole) => {
+    setAuthToken('old-token');
+    const user = { id: 20, name: 'Pemilik akun', role: serverRole };
+    global.fetch.mockResolvedValue(mockResponse(200, { access_token: 'new-token', user }));
+    const result = await ApiService.login('owner@example.com', 'password', role);
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}${endpoint}`);
+    expect(options.method).toBe('POST');
+    expect(options.headers.Authorization).toBeUndefined();
+    expect(JSON.parse(options.body)).toEqual({ email: 'owner@example.com', password: 'password' });
+    expect(result.user).toEqual(user);
+  });
+
+  test.each([[undefined, '/auth/register'], ['mentor', '/auth/mentor/register']])('register role %s uses the matching endpoint without auth', async (role, endpoint) => {
+    setAuthToken('old-token');
+    global.fetch.mockResolvedValue(mockResponse(201, { id: 20, role: role || 'student' }));
+    await ApiService.register('Pemilik', 'owner@example.com', 'password', role);
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}${endpoint}`);
+    expect(options.method).toBe('POST');
+    expect(options.headers.Authorization).toBeUndefined();
+    expect(JSON.parse(options.body)).toEqual({ name: 'Pemilik', email: 'owner@example.com', password: 'password' });
+  });
+
+  test('restored session gets the server mentor role using the core token', async () => {
+    setAuthToken('mentor-token');
+    global.fetch.mockResolvedValue(mockResponse(200, { id: 20, role: 'mentor' }));
+    await expect(ApiService.getMe()).resolves.toMatchObject({ role: 'mentor' });
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}/auth/me`);
+    expect(options.headers.Authorization).toBe('Bearer mentor-token');
+  });
+
+  const location = { name: 'Tempat sendiri', address: 'Alamat publik', description: '', latitude: -6.2, longitude: 106.8, published: false };
+  test('lists only through authenticated core mentor endpoint', async () => {
+    setAuthToken('mentor-token');
+    global.fetch.mockResolvedValue(mockResponse(200, { items: [], total: 0 }));
+    await expect(ApiService.getMentorLocations()).resolves.toEqual({ items: [], total: 0 });
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}/mentor/locations`);
+    expect(options.method).toBe('GET');
+    expect(options.headers.Authorization).toBe('Bearer mentor-token');
+  });
+
+  test('creates draft with all location fields and Bearer auth', async () => {
+    setAuthToken('mentor-token');
+    global.fetch.mockResolvedValue(mockResponse(201, { id: 1000001, ...location }));
+    await ApiService.createMentorLocation(location);
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}/mentor/locations`);
+    expect(options.method).toBe('POST');
+    expect(options.headers.Authorization).toBe('Bearer mentor-token');
+    expect(JSON.parse(options.body)).toEqual(location);
+  });
+
+  test.each([true, false])('publication %s sends full PUT for the selected own ID', async (published) => {
+    setAuthToken('mentor-token');
+    const input = { ...location, published };
+    global.fetch.mockResolvedValue(mockResponse(200, { id: 1000001, ...input }));
+    await ApiService.updateMentorLocation(1000001, input);
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}/mentor/locations/1000001`);
+    expect(options.method).toBe('PUT');
+    expect(options.headers.Authorization).toBe('Bearer mentor-token');
+    expect(JSON.parse(options.body)).toEqual(input);
+  });
+
+  test('delete accepts 204 with no body and uses core Bearer token', async () => {
+    setAuthToken('mentor-token');
+    global.fetch.mockResolvedValue(mockResponse(204));
+    await expect(ApiService.deleteMentorLocation(1000001)).resolves.toBeNull();
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}/mentor/locations/1000001`);
+    expect(options.method).toBe('DELETE');
+    expect(options.headers.Authorization).toBe('Bearer mentor-token');
+    expect(options.body).toBeUndefined();
+  });
+
+  test('forbidden mentor access remains a server error without logging student out', async () => {
+    const expired = jest.fn();
+    setAuthToken('student-token');
+    setUnauthorizedHandler(expired);
+    global.fetch.mockResolvedValue(mockResponse(403, { detail: 'Akun mentor diperlukan' }));
+    await expect(ApiService.getMentorLocations()).rejects.toMatchObject({ status: 403, message: 'Akun mentor diperlukan' });
+    expect(expired).not.toHaveBeenCalled();
+  });
+
+  test.each(['getBranches', 'getBranch', 'getBranchReviews', 'getBranchParking'])('mentor token stays isolated from public consultation %s', async (method) => {
+    const expired = jest.fn();
+    setAuthToken('mentor-token');
+    setUnauthorizedHandler(expired);
+    global.fetch.mockResolvedValue(mockResponse(401, { detail: 'Mitra tidak tersedia' }));
+    await expect(ApiService[method](1000001)).rejects.toMatchObject({ status: 401 });
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBeUndefined();
+    expect(expired).not.toHaveBeenCalled();
+  });
+});

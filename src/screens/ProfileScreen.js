@@ -28,7 +28,7 @@ export default function ProfileScreen() {
       <PageHeader
         eyebrow="Akun"
         title="Profil saya"
-        subtitle="Informasi akun untuk perjalanan belajarmu."
+        subtitle={user?.role === 'mentor' ? 'Akun mentor untuk mengelola tempat belajar milikmu.' : 'Informasi akun untuk perjalanan belajarmu.'}
       />
       <Card style={styles.identity}>
         {initials ? <View style={styles.avatar}><Text style={styles.initials}>{initials}</Text></View> : null}
@@ -51,14 +51,14 @@ export default function ProfileScreen() {
         </View>
         <View style={ui.divider} />
         <View style={styles.field}>
-          <Text style={ui.meta}>ID siswa</Text>
-          <Text selectable style={[ui.body, styles.value]}>{user?.student_id ?? 'Belum tersedia'}</Text>
+          <Text style={ui.meta}>{user?.role === 'mentor' ? 'Peran akun' : 'ID siswa'}</Text>
+          <Text selectable style={[ui.body, styles.value]}>{user?.role === 'mentor' ? 'Mentor' : user?.student_id ?? 'Belum tersedia'}</Text>
         </View>
       </Card>
 
       <View style={styles.session}>
         <Text accessibilityRole="header" style={ui.section}>Sesi akun</Text>
-        <Text style={ui.meta}>Setelah keluar, masuk kembali untuk melanjutkan belajar.</Text>
+        <Text style={ui.meta}>Setelah keluar, masuk kembali untuk mengakses akunmu.</Text>
         <Button title="Keluar dari akun" variant="secondary" onPress={confirmSignOut} />
       </View>
     </Screen>
