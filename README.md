@@ -1,6 +1,6 @@
 # JalurBelajar
 
-Aplikasi React Native/Expo untuk belajar, kuis, rekomendasi, progres, dan informasi cabang konsultasi tatap muka. Backend belajar, API konsultasi, dan web produksi kini berada di STB; Mac hanya dipakai untuk pengembangan/build, bukan menjalankan layanan publik.
+Aplikasi React Native/Expo untuk belajar, kuis, progres, dan direktori tempat belajar. Siswa memakai alur belajar; mentor dapat mendaftar, masuk, dan menerbitkan lokasi milik sendiri. Backend belajar, API konsultasi, dan web produksi berada di STB; Mac dipakai untuk pengembangan/build, bukan menjalankan layanan publik.
 
 ## Akses publik
 
@@ -17,23 +17,32 @@ Akun demo: `uji@mail.com` / `rahasia1`, atau daftar melalui aplikasi. Di web, se
 
 ## Alur aplikasi
 
-Login/Daftar -> Beranda, Belajar, Konsultasi, Progres, Profil. Konsultasi berisi Daftar Cabang -> Detail Cabang, dengan panel ulasan dan parkir yang dimuat serta dicoba ulang secara independen. Gangguan satu mitra tidak menghilangkan informasi cabang atau data mitra lain.
+Masuk/Daftar menyediakan pilihan **Saya siswa** (bawaan) dan **Saya mentor**. Akun siswa tetap memiliki Beranda, Belajar, Tempat belajar, Progres, dan Profil. Akun mentor memiliki beranda pengelolaan lokasi, direktori Tempat belajar, dan Profil dengan aksi keluar. Peran workspace mengikuti `user.role` dari server, bukan pilihan formulir; login siswa yang mengembalikan akun mentor tetap membuka workspace mentor.
 
-Cabang masih demonstrasi, tidak ada booking, tutor, atau jadwal konsultasi operasional.
+Direktori publik menggabungkan lokasi mentor yang sudah diterbitkan dan tiga lokasi demo berlabel. Lokasi mentor diterbitkan sendiri dan belum diverifikasi. Tidak ada booking, pembayaran, tutor, atau jadwal konsultasi operasional. Detail tempat memuat ulasan dan parkir secara independen; kegagalan satu penyedia tidak menghapus panel lain.
+
+## Akun mentor, lokasi, dan privasi
+
+- Pendaftaran mentor: `POST /auth/mentor/register` dengan `{name,email,password}`; masuk: `POST /auth/mentor/login` dengan `{email,password}`. Pendaftaran/masuk siswa tetap memakai `/auth/register` dan `/auth/login`. `GET /auth/me` memulihkan identitas dan peran server (`student` atau `mentor`).
+- Pengelolaan memakai API core dengan token Bearer sesi: `GET /mentor/locations` mengembalikan `{items,total}`, `POST /mentor/locations` membuat lokasi, `PUT /mentor/locations/{id}` mengganti seluruh data lokasi, dan `DELETE /mentor/locations/{id}` menghapusnya (204). Server membatasi lokasi ke pemilik akun mentor; UI hanya menawarkan ID dari daftar milik akun tersebut. ID lokasi mentor mulai dari 1000000, terpisah dari demo.
+- Data lokasi: `{name,address,description,latitude,longitude,published}`. Deskripsi boleh kosong; lintang harus angka finite -90 sampai 90 dan bujur -180 sampai 180. Formulir tidak mengunggah berkas atau menggunakan SDK peta.
+- Lokasi baru dimulai dengan `published:false`. Menyalakan **Terbitkan ke publik** dan menyimpan membuat nama mentor, nama lokasi, alamat lengkap, deskripsi, serta koordinat dapat dilihat publik melalui direktori/API. Jangan menerbitkan alamat pribadi atau informasi lokasi yang tidak boleh dibagikan. Publikasi bukan verifikasi, rekomendasi resmi, atau jaminan layanan.
+- Edit menggunakan ID lokasi yang dipilih. Untuk menarik lokasi, matikan publikasi lalu simpan; untuk menghapus permanen, konfirmasikan dialog hapus. Publikasi maupun penarikan mengirim seluruh data melalui PUT, bukan hanya status.
+- Lokasi tersimpan di database server, bukan memori browser atau data contoh aplikasi, sehingga tetap ada setelah keluar/masuk. Draf tidak tampil di direktori publik. Isian formulir yang belum disimpan hanya ada selama layar/sesi aktif; kegagalan simpan atau muat ulang daftar tidak mengosongkannya. Muat ulang halaman/keluar dapat membuang isian yang belum disimpan.
 
 - SpillSpot: cabang 1/2/3 memakai ID mitra 1/2/3 untuk demonstrasi. Ini bukan bukti bahwa ulasan memang membahas cabang nyata. Rating 0–50 dinormalisasi menjadi 0–5 oleh API konsultasi; UI tidak membagi lagi.
 - ParkirKita: parkir sekitar berdasarkan koordinat cabang/radius 3 km, bukan parkiran resmi cabang. Kapasitas bukan jumlah slot kosong; okupansi `unknown` bukan kosong. Data demo penyedia tetap diberi label.
-- Tidak ada fallback ulasan atau parkir karangan. Jika mitra tidak tersedia, panel menampilkan kesalahan dan tombol coba lagi. Saat verifikasi migrasi, SpillSpot berhasil, sedangkan ParkirKita kemudian kehilangan tunnel publik (Cloudflare 1033); ini dependensi eksternal, bukan data yang dapat dibuat oleh STB kita.
+- Lokasi mentor tidak dipetakan ke SpillSpot, sehingga panel menjelaskan belum ada pemetaan dan tidak memakai ulasan contoh. Tidak ada fallback ulasan atau parkir karangan. Jika penyedia tidak tersedia, panel menampilkan kesalahan dan tombol coba lagi. Parkir mengikuti koordinat lokasi dan label `demo_data` respons penyedia secara independen, bukan otomatis mengikuti status demo lokasi.
 
 ## Antarmuka mobile
 
-Sebelas layar (Masuk, Daftar, Beranda, Belajar, Detail Modul, Kuis, Hasil Kuis, Progres, Profil, Cabang, Detail Cabang) memakai sistem visual bersama: latar hangat `#F7F6F2`, kartu putih, teks `#18262C`, dan aksi utama biru `#254FCC`. Konten berjarak 20 px dan dibatasi 720 px di web lebar; navigasi tetap lima tab bawah, tanpa sidebar desktop atau header ganda. Tombol utama minimal 52 px, chip/back minimal 44 px, filter membungkus, dan formulir berada dalam kontainer yang menyesuaikan keyboard.
+Layar siswa, autentikasi pilihan peran, dan workspace mentor memakai sistem visual bersama: latar hangat `#F7F6F2`, kartu putih, teks `#18262C`, dan aksi utama biru `#254FCC`. Konten berjarak 20 px dan dibatasi 720 px di web lebar; siswa memiliki lima tab bawah dan mentor tiga tab, tanpa sidebar desktop atau header ganda. Tombol utama minimal 52 px, chip/back minimal 44 px, filter membungkus, dan formulir berada dalam kontainer yang menyesuaikan keyboard.
 
 - Beranda menampilkan nama akun, topik dari API, dan satu rekomendasi berikutnya dengan alasan dari API. Tidak ada statistik, streak, target harian, atau progres contoh.
 - Daftar modul menyaring topik dan tingkat yang benar-benar terdapat pada data. Filter mata pelajaran/kelas contoh Figma tidak ditambahkan sebagai fitur. Detail hanya menampilkan deskripsi modul dan informasi kuis dengan batas kelulusan 70%; tidak ada pelajaran/video karangan.
 - Kuis mempertahankan pilihan selama pengiriman gagal, menampilkan jumlah soal terjawab, dan menyajikan hasil yang dikembalikan API. Progres dan profil memakai nilai akun/API tanpa data pengganti.
-- Informasi cabang tetap demonstrasi. Panel cabang, SpillSpot, dan ParkirKita dimuat secara independen; kegagalan penyedia tetap merupakan keadaan gagal dengan aksi coba lagi, bukan diganti ulasan/parkir contoh. Pesan UI penyedia tidak menampilkan dokumen HTML/Cloudflare mentah.
-- UI tidak menambah booking, data tutor, kelas, jadwal, cache, atau kebijakan retry otomatis. API, isolasi token konsultasi, dan perilaku sesi tetap dipertahankan.
+- Tempat belajar membedakan informasi mentor dan demo per lokasi. Panel detail, SpillSpot, dan ParkirKita dimuat independen; kegagalan penyedia tetap merupakan keadaan gagal dengan aksi coba lagi, bukan diganti ulasan/parkir contoh. Pesan UI penyedia tidak menampilkan dokumen HTML/Cloudflare mentah.
+- UI tidak menambah booking, pembayaran, harga, kontak, verifikasi mentor, kelas, jadwal, cache, atau kebijakan retry otomatis. Isolasi token konsultasi dan perilaku sesi tetap dipertahankan.
 
 Komponen visual berada di `src/components/`, dengan token di `src/theme.js`. Tujuh ikon memakai geometri SVG [Lucide](https://lucide.dev/) melalui `react-native-svg`, bukan karakter emoji atau seluruh paket ikon. Lihat [lisensi ISC Lucide](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
 
@@ -42,7 +51,7 @@ Verifikasi browser dilakukan pada lebar 360 dan 390 px: login, validasi daftar, 
 
 ## Konfigurasi
 
-`src/config.js` memakai `https://pawm-tst-jaya.stei.site/api` untuk layanan belajar dan konsultasi. Token belajar tidak dikirim pada permintaan konsultasi; respons 401 konsultasi tidak mengakhiri sesi belajar. Timeout mencakup pembacaan body dan respons tidak valid menjadi kesalahan.
+`src/config.js` memakai `https://pawm-tst-jaya.stei.site/api` untuk layanan belajar dan konsultasi. Token sesi siswa/mentor hanya dikirim ke API core yang memerlukannya, termasuk `/mentor/locations`, bukan ke permintaan direktori/ulasan/parkir konsultasi; respons 401 konsultasi tidak mengakhiri sesi. Timeout mencakup pembacaan body dan respons tidak valid menjadi kesalahan.
 
 Override pengembangan opsional:
 
@@ -74,8 +83,9 @@ Salin ISI `dist-stb` ke `/root/jalurbelajar/web` di STB. Nginx pada `jalurbelaja
 ## Struktur
 
 - `src/services/ApiService.js`: akses belajar dan konsultasi melalui request bersama.
-- `src/navigation/`: AuthStack, MainTabs (5 tab), LearnStack, ConsultationStack, RootNavigator.
-- `src/screens/BranchesScreen.js`, `BranchDetailScreen.js`: daftar/detail cabang dan panel mitra.
+- `src/navigation/`: AuthStack, MainTabs (5 tab siswa / 3 tab mentor), LearnStack, ConsultationStack, RootNavigator.
+- `src/screens/MentorLocationsScreen.js`: daftar milik mentor serta formulir draf/publikasi, edit, dan hapus.
+- `src/screens/BranchesScreen.js`, `BranchDetailScreen.js`: direktori tempat belajar dan panel mitra.
 - `src/components/`, `src/hooks/`, `src/utils/`: komponen, pengambilan data, format dan validasi bersama.
 - Layanan konsultasi: direktori `consultation/` pada [repository backend](https://github.com/18224010-greg/jalurbelajar); deployment STB di `/root/jalurbelajar/consultation`.
 
@@ -96,3 +106,11 @@ Migrasi: 17 pengujian ApiService lulus, build web produksi berhasil, login dan n
 - Pemeriksaan publik setelah deploy: login, filter Python + Menengah menghasilkan Fungsi dan Modul, rating SpillSpot 4.8/5, tiga lokasi ParkirKita; kedua endpoint mitra mengembalikan HTTP 200. Status mitra dapat berubah di kemudian waktu.
 - Panel mitra tetap menampilkan kegagalan nyata dan tombol coba lagi. Tombol terakhir dan label tab terbukti berada di dalam viewport, tidak tertutup tab bar; web lebar 1280 px tidak membuat body overflow horizontal.
 - Lisensi geometri SVG ada di `LUCIDE-LICENSE.txt`; salin bersama hasil build ke root web.
+
+## Verifikasi dan deployment mentor — 10 Desember 2026
+
+- Setelah implementasi: 64 tes aplikasi, 10 tes backend core, dan 20 tes konsultasi lulus. Build produksi web berhasil (bundle sekitar 945 KB sebelum kompresi).
+- Pengujian browser lebar 360/390 px: daftar/login mentor, validasi formulir kosong, simpan draft, publikasi ke direktori, edit koordinat, tarik publikasi, serta batal/konfirmasi hapus. Lokasi dan akun uji sementara sudah dihapus; tidak ada tempat contoh yang diklaim sebagai mentor nyata.
+- Setelah deployment: login mentor dan login siswa lama berhasil di domain publik, daftar lokasi mentor publik kosong, tiga lokasi demo tetap diberi label. Lokasi mentor tanpa pemetaan SpillSpot menampilkan keadaan belum dipetakan, bukan ulasan demo.
+- Database dan sumber/web dicadangkan di direktori privat `/root/jalurbelajar-backups/before-mentor-*`. Hanya dua tabel baru ditambahkan; tabel pengguna/kuis lama dan volume PostgreSQL dipertahankan.
+- Core dan konsultasi dibangun/dibuat ulang; keduanya sehat. Gateway diuji dengan `nginx -t` dan di-reload untuk resolusi upstream baru, tanpa mengubah aturan rate limit. Native iPhone/Android belum diuji langsung.
