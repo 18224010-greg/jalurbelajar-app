@@ -27,14 +27,22 @@ export default function BranchesScreen({ navigation }) {
           <View>
             <PageHeader eyebrow="MITRA BELAJAR" title="Tempat belajar" subtitle="Jelajahi lokasi yang diterbitkan mentor serta lokasi demo, dengan informasi ulasan dan parkir jika tersedia." />
             <View style={styles.notice}>
-              <Notice>Lokasi mentor diterbitkan sendiri dan belum diverifikasi; lokasi terbit dapat dipesan dengan pembayaran Midtrans. Lokasi demo hanya untuk eksplorasi.</Notice>
+              <Notice>Lokasi mentor diterbitkan sendiri dan belum diverifikasi; lokasi terbit menerima pendaftaran dan pemesanan konsultasi Midtrans. Lokasi demo hanya untuk eksplorasi dan tidak menerima pendaftaran atau pemesanan.</Notice>
             </View>
-            <Button
-              title={isMentor ? 'Lihat booking masuk' : 'Lihat booking saya'}
-              variant="secondary"
-              onPress={() => navigation.navigate('Bookings')}
-              style={styles.bookingsBtn}
-            />
+            <View style={styles.actions}>
+              {!isMentor ? (
+                <Button
+                  title="Pendaftaranku"
+                  variant="secondary"
+                  onPress={() => navigation.navigate('MyRegistrations')}
+                />
+              ) : null}
+              <Button
+                title={isMentor ? 'Lihat booking masuk' : 'Lihat booking saya'}
+                variant="secondary"
+                onPress={() => navigation.navigate('Bookings')}
+              />
+            </View>
             <SectionHeader title="Pilihan tempat belajar" />
             {data && !error ? <Text style={[ui.meta, styles.count]}>{data.items.length} tempat tersedia</Text> : null}
           </View>
@@ -67,7 +75,7 @@ export default function BranchesScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   notice: { marginBottom: 16 },
-  bookingsBtn: { marginBottom: 24 },
+  actions: { gap: 10, marginBottom: 24 },
   count: { marginBottom: 16 },
   list: { paddingBottom: 16 },
   branch: { padding: 16, marginBottom: 12, gap: 4 },

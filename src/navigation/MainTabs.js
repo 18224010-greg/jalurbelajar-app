@@ -4,6 +4,7 @@ import HomeScreen from '../screens/HomeScreen';
 import ProgressScreen from '../screens/ProgressScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import MentorLocationsScreen from '../screens/MentorLocationsScreen';
+import MentorRegistrationsScreen from '../screens/MentorRegistrationsScreen';
 import { useAuth } from '../context/AuthContext';
 import LearnStack from './LearnStack';
 import ConsultationStack from './ConsultationStack';
@@ -28,6 +29,7 @@ export default function MainTabs() {
       tabBarItemStyle: { minHeight: 48 },
     }}>
       <Tab.Screen name="Beranda" component={mentor ? MentorLocationsScreen : HomeScreen} options={{ tabBarIcon: tabIcon('house') }} />
+      {mentor ? <Tab.Screen name="Pendaftar" component={MentorRegistrationsScreen} options={{ tabBarIcon: tabIcon('users') }} /> : null}
       {!mentor ? <Tab.Screen name="Belajar" component={LearnStack} options={{ tabBarIcon: tabIcon('book-open') }} /> : null}
       <Tab.Screen name="Konsultasi" component={ConsultationStack} options={{ title: 'Tempat belajar', tabBarIcon: tabIcon('messages-square') }} />
       {!mentor ? <Tab.Screen name="Progres" component={ProgressScreen} options={{ tabBarIcon: tabIcon('chart-no-axes-column') }} /> : null}

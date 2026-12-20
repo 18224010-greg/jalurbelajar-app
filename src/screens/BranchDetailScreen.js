@@ -7,6 +7,7 @@ import Chip from '../components/Chip';
 import TextField from '../components/TextField';
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews';
 import { Badge, Notice, PageHeader, SectionHeader, ui } from '../components/UI';
+import RegistrationPanel from '../components/RegistrationPanel';
 import { useAuth } from '../context/AuthContext';
 import ApiService from '../services/ApiService';
 import useAsync from '../hooks/useAsync';
@@ -476,12 +477,13 @@ export default function BranchDetailScreen({ route, navigation }) {
             {mentor ? <Text selectable style={ui.meta}>Koordinat: {branch.latitude}, {branch.longitude}</Text> : null}
           </View>
         ) : null}
-        <Notice tone={mentor || demo ? 'warn' : 'default'}>{mentor ? (branch?.booking_available ? 'Lokasi diterbitkan sendiri oleh mentor dan belum diverifikasi. Kamu dapat memesan sesi konsultasi tatap muka dengan pembayaran Midtrans di bawah.' : 'Lokasi diterbitkan sendiri oleh mentor dan belum diverifikasi. Informasi bukan jaminan layanan.') : demo ? 'Informasi lokasi demo untuk eksplorasi, bukan lokasi konsultasi operasional. Tidak tersedia pemesanan.' : 'Informasi tempat belajar. Aplikasi ini tidak menyediakan pemesanan.'}</Notice>
+        <Notice tone={mentor || demo ? 'warn' : 'default'}>{mentor ? (branch?.booking_available ? 'Lokasi diterbitkan sendiri oleh mentor dan belum diverifikasi. Kamu dapat mendaftar atau memesan sesi konsultasi tatap muka dengan pembayaran Midtrans di bawah.' : 'Lokasi diterbitkan sendiri oleh mentor dan belum diverifikasi. Informasi bukan jaminan layanan.') : demo ? 'Informasi lokasi demo untuk eksplorasi, bukan lokasi konsultasi operasional dan tidak menerima pendaftaran atau pemesanan.' : 'Informasi tempat belajar. Aplikasi ini tidak menyediakan pemesanan.'}</Notice>
         {loading ? <LoadingView message="Memuat detail tempat belajar..." /> : error ? (
           <ErrorView message="Detail tempat belajar belum dapat dimuat. Coba lagi sebentar lagi." onRetry={reload} />
         ) : null}
         {branch?.note ? <Provenance><Text style={ui.meta}>{branch.note}</Text></Provenance> : null}
       </Card>
+      {mentor ? <RegistrationPanel key={`registration-${branchId}`} locationId={branchId} /> : null}
       {mentor && branch?.booking_available ? <BookingPanel branch={branch} navigation={navigation} /> : null}
       <ReviewsPanel key={`reviews-${branchId}`} branchId={branchId} demo={demo} mentor={mentor} />
       <ParkingPanel key={`parking-${branchId}`} branchId={branchId} demo={demo} />

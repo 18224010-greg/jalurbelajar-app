@@ -114,6 +114,19 @@ const ApiService = {
     request(`/bookings/${encodeURIComponent(bookingId)}/verify-payment`, { method: 'POST' }),
   cancelBooking: (bookingId) =>
     request(`/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' }),
+  // Pendaftaran siswa ke lokasi mentor. locationId = id publik lokasi (>= 1000000).
+  registerToLocation: (locationId, note = '') =>
+    request(`/locations/${encodeURIComponent(locationId)}/registrations`, {
+      method: 'POST', body: { note },
+    }),
+  getMyRegistrations: () => request('/students/me/registrations'),
+  cancelRegistration: (registrationId) =>
+    request(`/registrations/${encodeURIComponent(registrationId)}/cancel`, { method: 'POST' }),
+  getMentorRegistrations: (status) => request(`/mentor/registrations${query({ status })}`),
+  acceptRegistration: (registrationId) =>
+    request(`/mentor/registrations/${encodeURIComponent(registrationId)}/accept`, { method: 'POST' }),
+  rejectRegistration: (registrationId) =>
+    request(`/mentor/registrations/${encodeURIComponent(registrationId)}/reject`, { method: 'POST' }),
   getBranches: () => request('/branches', { baseUrl: CONSULTATION_API_URL, auth: false }),
   getBranch: (branchId) =>
     request(`/branches/${encodeURIComponent(branchId)}`, { baseUrl: CONSULTATION_API_URL, auth: false }),

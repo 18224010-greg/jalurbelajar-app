@@ -10,11 +10,13 @@ const paths = {
   'user-round': ['M20 21a8 8 0 0 0-16 0'],
   'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
   'chevron-right': ['m9 18 6-6-6-6'],
+  users: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
 };
 export default function Icon({ name, size = 24, color = colors.text }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" accessible={false}>
       {name === 'user-round' && <Circle cx="12" cy="8" r="5" />}
+      {name === 'users' && <Circle cx="9" cy="7" r="4" />}
       {(paths[name] || []).map((d) => <Path key={d} d={d} />)}
     </Svg>
   );
