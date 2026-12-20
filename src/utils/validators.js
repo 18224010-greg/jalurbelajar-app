@@ -62,3 +62,68 @@ export function validateLocationForm({ name, address, description = '', latitude
   }
   return errors;
 }
+
+export const BOOKING_FIELD_LIMITS = { topic: 200, notes: 500 };
+export const BOOKING_DURATIONS = [30, 60, 90];
+
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+export function validateBookingForm({
+  scheduledDate = '',
+  scheduledTime = '',
+  durationMinutes = 60,
+  topic = '',
+  notes = '',
+  todayIso,
+}) {
+  const errors = {};
+  const dateStr = String(scheduledDate).trim();
+  const dateMatch = DATE_PATTERN.exec(dateStr);
+  if (!dateStr) {
+    errors.scheduledDate = 'Tanggal konsultasi wajib diisi (YYYY-MM-DD)';
+  } else if (!dateMatch) {
+    errors.scheduledDate = 'Format tanggal harus YYYY-MM-DD';
+  } else {
+    const [, y, m, d] = dateMatch.map(Number);
+    const parsed = new Date(Date.UTC(y, m - 1, d));
+    if (
+      parsed.getUTCFullYear() !== y ||
+      parsed.getUTCMonth() !== m - 1 ||
+      parsed.getUTCDate() !== d
+    ) {
+      errors.scheduledDate = 'Tanggal tidak valid';
+    } else if (todayIso && dateStr < todayIso) {
+      errors.scheduledDate = 'Tanggal konsultasi tidak boleh di masa lalu';
+    }
+  }
+
+  const timeStr = String(scheduledTime).trim();
+  const timeMatch = TIME_PATTERN.exec(timeStr);
+  if (!timeStr) {
+    errors.scheduledTime = 'Jam konsultasi wajib diisi (HH:MM)';
+  } else if (!timeMatch) {
+    errors.scheduledTime = 'Format jam harus HH:MM (contoh 10:00)';
+  } else {
+    const minutes = Number(timeMatch[1]) * 60 + Number(timeMatch[2]);
+    if (minutes < 7 * 60 || minutes > 21 * 60) {
+      errors.scheduledTime = 'Jam konsultasi tersedia antara 07:00 hingga 21:00';
+    }
+  }
+
+  if (!BOOKING_DURATIONS.includes(Number(durationMinutes))) {
+    errors.durationMinutes = 'Pilih durasi 30, 60, atau 90 menit';
+  }
+
+  const cleanTopic = String(topic).trim();
+  if (!cleanTopic) errors.topic = 'Topik konsultasi wajib diisi';
+  else if (cleanTopic.length > BOOKING_FIELD_LIMITS.topic) {
+    errors.topic = `Topik maksimal ${BOOKING_FIELD_LIMITS.topic} karakter`;
+  }
+
+  if (String(notes).trim().length > BOOKING_FIELD_LIMITS.notes) {
+    errors.notes = `Catatan maksimal ${BOOKING_FIELD_LIMITS.notes} karakter`;
+  }
+
+  return errors;
+}
