@@ -5,6 +5,7 @@ import Card from '../components/Card';
 import Button from '../components/Button';
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews';
 import { Badge, Notice, PageHeader, SectionHeader, ui } from '../components/UI';
+import RegistrationPanel from '../components/RegistrationPanel';
 import ApiService from '../services/ApiService';
 import useAsync from '../hooks/useAsync';
 import { colors } from '../theme';
@@ -208,12 +209,13 @@ export default function BranchDetailScreen({ route, navigation }) {
             {mentor ? <Text selectable style={ui.meta}>Koordinat: {branch.latitude}, {branch.longitude}</Text> : null}
           </View>
         ) : null}
-        <Notice tone={mentor || demo ? 'warn' : 'default'}>{mentor ? 'Lokasi diterbitkan sendiri oleh mentor dan belum diverifikasi. Informasi bukan jaminan layanan. Tidak tersedia pemesanan.' : demo ? 'Informasi lokasi demo untuk eksplorasi, bukan lokasi konsultasi operasional. Tidak tersedia pemesanan.' : 'Informasi tempat belajar. Aplikasi ini tidak menyediakan pemesanan.'}</Notice>
+        <Notice tone={mentor || demo ? 'warn' : 'default'}>{mentor ? 'Lokasi diterbitkan sendiri oleh mentor dan belum diverifikasi. Informasi bukan jaminan layanan.' : demo ? 'Informasi lokasi demo untuk eksplorasi, bukan lokasi konsultasi operasional dan tidak menerima pendaftaran.' : 'Informasi tempat belajar. Aplikasi ini tidak menyediakan pemesanan.'}</Notice>
         {loading ? <LoadingView message="Memuat detail tempat belajar..." /> : error ? (
           <ErrorView message="Detail tempat belajar belum dapat dimuat. Coba lagi sebentar lagi." onRetry={reload} />
         ) : null}
         {branch?.note ? <Provenance><Text style={ui.meta}>{branch.note}</Text></Provenance> : null}
       </Card>
+      {mentor ? <RegistrationPanel key={`registration-${branchId}`} locationId={branchId} /> : null}
       <ReviewsPanel key={`reviews-${branchId}`} branchId={branchId} demo={demo} mentor={mentor} />
       <ParkingPanel key={`parking-${branchId}`} branchId={branchId} demo={demo} />
     </Screen>

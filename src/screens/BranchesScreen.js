@@ -2,13 +2,16 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews';
+import Button from '../components/Button';
 import { Notice, PageHeader, SectionHeader, ui } from '../components/UI';
+import { useAuth } from '../context/AuthContext';
 import ApiService from '../services/ApiService';
 import useAsync from '../hooks/useAsync';
 import useFocusReload from '../hooks/useFocusReload';
 import { colors } from '../theme';
 
 export default function BranchesScreen({ navigation }) {
+  const { user } = useAuth();
   const { data, loading, error, reload } = useAsync(() => ApiService.getBranches(), []);
   useFocusReload(reload);
 
@@ -23,8 +26,9 @@ export default function BranchesScreen({ navigation }) {
           <View>
             <PageHeader eyebrow="MITRA BELAJAR" title="Tempat belajar" subtitle="Jelajahi lokasi yang diterbitkan mentor serta lokasi demo, dengan informasi ulasan dan parkir jika tersedia." />
             <View style={styles.notice}>
-              <Notice>Lokasi mentor diterbitkan sendiri dan belum diverifikasi. Lokasi demo diberi label terpisah. Tidak tersedia pemesanan.</Notice>
+              <Notice>Lokasi mentor diterbitkan sendiri dan belum diverifikasi. Lokasi demo diberi label terpisah dan tidak menerima pendaftaran.</Notice>
             </View>
+            {user?.role !== 'mentor' ? <Button title="Pendaftaranku" variant="secondary" onPress={() => navigation.navigate('MyRegistrations')} style={styles.mine} /> : null}
             <SectionHeader title="Pilihan tempat belajar" />
             {data && !error ? <Text style={[ui.meta, styles.count]}>{data.items.length} tempat tersedia</Text> : null}
           </View>
@@ -54,6 +58,7 @@ export default function BranchesScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   notice: { marginBottom: 24 },
+  mine: { marginBottom: 24 },
   count: { marginBottom: 16 },
   list: { paddingBottom: 16 },
   branch: { padding: 16, marginBottom: 12, gap: 4 },
