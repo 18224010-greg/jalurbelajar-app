@@ -19,7 +19,7 @@ Akun demo: `uji@mail.com` / `rahasia1`, atau daftar melalui aplikasi. Di web, se
 
 Masuk/Daftar menyediakan pilihan **Saya siswa** (bawaan) dan **Saya mentor**. Akun siswa tetap memiliki Beranda, Belajar, Tempat belajar, Progres, dan Profil. Akun mentor memiliki beranda pengelolaan lokasi, direktori Tempat belajar, dan Profil dengan aksi keluar. Peran workspace mengikuti `user.role` dari server, bukan pilihan formulir; login siswa yang mengembalikan akun mentor tetap membuka workspace mentor.
 
-Direktori publik menggabungkan lokasi mentor yang sudah diterbitkan dan tiga lokasi demo berlabel. Lokasi mentor diterbitkan sendiri dan belum diverifikasi. Tidak ada booking, pembayaran, tutor, atau jadwal konsultasi operasional. Detail tempat memuat ulasan dan parkir secara independen; kegagalan satu penyedia tidak menghapus panel lain.
+Direktori publik menggabungkan lokasi mentor yang sudah diterbitkan dan tiga lokasi demo berlabel. Lokasi mentor diterbitkan sendiri dan belum diverifikasi. Siswa dapat mendaftar ke lokasi mentor (dengan pesan opsional) dan memantau/membatalkan pendaftarannya di “Pendaftaranku”; mentor menerima atau menolak lewat tab “Pendaftar”. Status: menunggu → diterima/ditolak, atau dibatalkan siswa. Belum ada pembayaran, chat, tutor, atau jadwal konsultasi operasional. Detail tempat memuat ulasan dan parkir secara independen; kegagalan satu penyedia tidak menghapus panel lain.
 
 ## Akun mentor, lokasi, dan privasi
 
@@ -42,7 +42,7 @@ Layar siswa, autentikasi pilihan peran, dan workspace mentor memakai sistem visu
 - Daftar modul menyaring topik dan tingkat yang benar-benar terdapat pada data. Filter mata pelajaran/kelas contoh Figma tidak ditambahkan sebagai fitur. Detail hanya menampilkan deskripsi modul dan informasi kuis dengan batas kelulusan 70%; tidak ada pelajaran/video karangan.
 - Kuis mempertahankan pilihan selama pengiriman gagal, menampilkan jumlah soal terjawab, dan menyajikan hasil yang dikembalikan API. Progres dan profil memakai nilai akun/API tanpa data pengganti.
 - Tempat belajar membedakan informasi mentor dan demo per lokasi. Panel detail, SpillSpot, dan ParkirKita dimuat independen; kegagalan penyedia tetap merupakan keadaan gagal dengan aksi coba lagi, bukan diganti ulasan/parkir contoh. Pesan UI penyedia tidak menampilkan dokumen HTML/Cloudflare mentah.
-- UI tidak menambah booking, pembayaran, harga, kontak, verifikasi mentor, kelas, jadwal, cache, atau kebijakan retry otomatis. Isolasi token konsultasi dan perilaku sesi tetap dipertahankan.
+- UI pendaftaran tidak menambah pembayaran, chat, harga, kontak, verifikasi mentor, kelas, jadwal, cache, atau kebijakan retry otomatis. Isolasi token konsultasi dan perilaku sesi tetap dipertahankan.
 
 Komponen visual berada di `src/components/`, dengan token di `src/theme.js`. Tujuh ikon memakai geometri SVG [Lucide](https://lucide.dev/) melalui `react-native-svg`, bukan karakter emoji atau seluruh paket ikon. Lihat [lisensi ISC Lucide](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
 
