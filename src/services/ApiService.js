@@ -103,6 +103,17 @@ const ApiService = {
     request(`/mentor/locations/${encodeURIComponent(id)}`, { method: 'PUT', body: location }),
   deleteMentorLocation: (id) =>
     request(`/mentor/locations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  getPaymentConfig: () => request('/payments/config'),
+  createBooking: (booking) => request('/bookings', { method: 'POST', body: booking }),
+  getBookings: () => request('/bookings'),
+  getMentorBookings: () => request('/mentor/bookings'),
+  getBooking: (bookingId) => request(`/bookings/${encodeURIComponent(bookingId)}`),
+  payBooking: (bookingId) =>
+    request(`/bookings/${encodeURIComponent(bookingId)}/pay`, { method: 'POST' }),
+  verifyBookingPayment: (bookingId) =>
+    request(`/bookings/${encodeURIComponent(bookingId)}/verify-payment`, { method: 'POST' }),
+  cancelBooking: (bookingId) =>
+    request(`/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' }),
   getBranches: () => request('/branches', { baseUrl: CONSULTATION_API_URL, auth: false }),
   getBranch: (branchId) =>
     request(`/branches/${encodeURIComponent(branchId)}`, { baseUrl: CONSULTATION_API_URL, auth: false }),

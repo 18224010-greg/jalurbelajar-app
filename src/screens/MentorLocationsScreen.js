@@ -121,7 +121,17 @@ export default function MentorLocationsScreen({ navigation }) {
             <Button title="Batal edit" variant="secondary" disabled={busy} onPress={() => { setForm(null); setEditingId(null); setMutationError(null); }} />
           </View>
         </Card>
-      ) : <Button title="Tambah lokasi" disabled={busy} onPress={() => openForm(null)} style={styles.browse} />}
+      ) : (
+        <View style={[ui.stack, styles.browse]}>
+          <Button title="Tambah lokasi" disabled={busy} onPress={() => openForm(null)} />
+          <Button
+            title="Lihat booking masuk"
+            variant="secondary"
+            disabled={busy}
+            onPress={() => navigation.navigate('Konsultasi', { screen: 'Bookings' })}
+          />
+        </View>
+      )}
       <SectionHeader title="Lokasi milik saya" action="Muat ulang" onPress={locations.reload} />
       {locations.loading ? <LoadingView message="Memuat lokasi milikmu..." /> : locations.error ? (
         <ErrorView message={locations.error} onRetry={locations.reload} />

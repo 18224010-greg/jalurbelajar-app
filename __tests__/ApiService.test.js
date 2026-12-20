@@ -272,3 +272,53 @@ describe('mentor authentication and locations', () => {
     expect(expired).not.toHaveBeenCalled();
   });
 });
+
+describe('consultation bookings and Midtrans payments', () => {
+  test('fetches Midtrans payment config with Bearer token', async () => {
+    setAuthToken('student-token');
+    global.fetch.mockResolvedValue(mockResponse(200, { provider: 'midtrans', configured: true, is_production: false, currency: 'IDR', packages: [] }));
+    const cfg = await ApiService.getPaymentConfig();
+    expect(cfg.provider).toBe('midtrans');
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}/payments/config`);
+    expect(options.method).toBe('GET');
+    expect(options.headers.Authorization).toBe('Bearer student-token');
+  });
+
+  test('creates consultation booking via authenticated POST /bookings', async () => {
+    setAuthToken('student-token');
+    const payload = {
+      location_id: 1000001,
+      scheduled_date: '2026-12-25',
+      scheduled_time: '10:00',
+      duration_minutes: 60,
+      topic: 'Review Python',
+      notes: '',
+    };
+    global.fetch.mockResolvedValue(mockResponse(201, { id: 1, status: 'pending_payment', amount: 50000 }));
+    const created = await ApiService.createBooking(payload);
+    expect(created.id).toBe(1);
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}/bookings`);
+    expect(options.method).toBe('POST');
+    expect(options.headers.Authorization).toBe('Bearer student-token');
+    expect(JSON.parse(options.body)).toEqual(payload);
+  });
+
+  test.each([
+    ['getBookings', [], 'GET', '/bookings'],
+    ['getMentorBookings', [], 'GET', '/mentor/bookings'],
+    ['getBooking', [7], 'GET', '/bookings/7'],
+    ['payBooking', [7], 'POST', '/bookings/7/pay'],
+    ['verifyBookingPayment', [7], 'POST', '/bookings/7/verify-payment'],
+    ['cancelBooking', [7], 'POST', '/bookings/7/cancel'],
+  ])('%s calls %s %s with Bearer auth', async (method, args, httpMethod, path) => {
+    setAuthToken('session-token');
+    global.fetch.mockResolvedValue(mockResponse(200, { ok: true }));
+    await ApiService[method](...args);
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe(`${API_BASE_URL}${path}`);
+    expect(options.method).toBe(httpMethod);
+    expect(options.headers.Authorization).toBe('Bearer session-token');
+  });
+});
